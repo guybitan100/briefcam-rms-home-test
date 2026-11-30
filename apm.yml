@@ -1,0 +1,4 @@
+name: briefcam-rms-assignment
+version: 0.1.0
+description: Local engineering skill for the BriefCam RMS take-home assignment
+includes: auto

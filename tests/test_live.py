@@ -1,0 +1,30 @@
+import os
+import pytest
+from rms.models import Character
+from rms.api import NotFound
+
+@pytest.mark.live
+def test_positive_api(client):
+    character = Character.from_api(client.character(1))
+    assert character.id == 1
+    assert character.name and character.status and character.species and character.location
+    assert character.image_url.startswith('https://')
+
+@pytest.mark.live
+def test_nonexistent_character(client):
+    with pytest.raises(NotFound):
+        client.character(999999999)
+
+@pytest.mark.live
+@pytest.mark.ui
+def test_character_image(client, browser, artifact_dir):
+    from rms.image_page import ImagePage
+    character = Character.from_api(client.character(int(os.getenv('UI_CHARACTER_ID','1'))))
+    page = ImagePage(browser)
+    try:
+        image = page.open_image(character.image_url)
+        path = page.screenshot(image,character,artifact_dir)
+        assert path.stat().st_size > 0
+    except Exception:
+        browser.save_screenshot(str(artifact_dir / 'failure.png'))
+        raise

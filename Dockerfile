@@ -1,0 +1,16 @@
+FROM python:3.12-slim-bookworm
+ARG CHROME_VERSION=158.0.8127.88
+ARG TARGETARCH
+RUN apt-get update && apt-get install -y --no-install-recommends curl unzip ca-certificates fonts-liberation libasound2 libatk-bridge2.0-0 libatk1.0-0 libcups2 libdbus-1-3 libdrm2 libgbm1 libglib2.0-0 libgtk-3-0 libnspr4 libnss3 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 && rm -rf /var/lib/apt/lists/* \
+ && case "$TARGETARCH" in amd64) platform=linux64;; arm64) platform=linux-arm64;; *) exit 1;; esac \
+ && for binary in chrome chromedriver; do curl -fsSL --retry 3 "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/${platform}/${binary}-${platform}.zip" -o /tmp/browser.zip && unzip -q /tmp/browser.zip -d /opt && rm /tmp/browser.zip; done \
+ && ln -s "/opt/chrome-${platform}/chrome" /usr/local/bin/chrome && ln -s "/opt/chromedriver-${platform}/chromedriver" /usr/local/bin/chromedriver
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt && useradd -m -u 10001 runner && mkdir /artifacts && chown runner:runner /artifacts
+COPY rms rms
+COPY tests tests
+COPY pytest.ini run.sh ./
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 ARTIFACT_DIR=/artifacts HEADLESS=true CHROME_BINARY=/usr/local/bin/chrome CHROMEDRIVER=/usr/local/bin/chromedriver CHROME_NO_SANDBOX=true
+USER runner
+ENTRYPOINT ["sh", "run.sh"]
