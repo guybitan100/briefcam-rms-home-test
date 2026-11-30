@@ -7,7 +7,11 @@ from selenium.webdriver.support.ui import WebDriverWait
 class ImagePage:
     def __init__(self, driver, timeout=15):
         self.driver = driver
-        self.wait = WebDriverWait(driver, timeout)
+        self.timeout = timeout
+
+    @property
+    def wait(self):
+        return WebDriverWait(self.driver, self.timeout)
 
     def open_image(self, url):
         self.driver.get(url)

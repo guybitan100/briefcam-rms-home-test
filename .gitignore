@@ -10,3 +10,4 @@ apm_modules/
 .env.*
 !.env.example
 node_modules/
+.DS_Store

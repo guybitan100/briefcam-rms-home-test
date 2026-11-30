@@ -26,3 +26,18 @@ Candidate checklist: create Python 3.12 venv, install requirements, run full sui
 - Missing adapter: default Allure-enabled offline invocation in this sandbox -> exit 1, no JUnit, workflow FAILED, Allure FAILED. Evidence: `examples/reporting-validation-no-allure/`.
 - Python compileall, shell syntax, Node config syntax and workflow YAML parsing passed. No GitHub Actions or Jenkins runner was executed.
 - npm registry DNS failed; pip could not obtain the Allure adapter. Actual Allure HTML and screenshots were not generated. No Docker, live API/Selenium, Azure, Terraform or APM execution was performed. Versions are configured, not installed/tested here. See `docs/reporting.md`.
+
+## Improvement pass - 2026-11-30 (supersedes the counts above)
+Executed in a cloud sandbox: Python 3.13.18 with the exact `requirements.txt` versions installed, Node.js 22.23.5, Allure CLI 3.17.0, Terraform 1.17.2. Docker was not available and the public Rick and Morty API was blocked by the sandbox egress proxy (HTTP 403).
+
+| Check | Observed result |
+|---|---|
+| `OFFLINE=true ARTIFACT_DIR=... ./run.sh` (Allure enabled, started from another directory) | Exit 0; 75 passed, 4 deselected; gate PASS; Allure GENERATED; workflow CONDITIONAL. Evidence: `examples/allure3-offline-run/` |
+| Allure HTML rendering | `index.html` opened in headless Chromium: 75 results, 100%, metadata ValidationScope/Revision/RunID shown |
+| Forced gate failure (`MIN_TESTS=999`) | Exit 1; gate FAIL with reason `75 executed < minimum 999`; workflow FAILED. Evidence: `examples/allure3-forced-gate-failure/` |
+| Full mode with public API blocked | Exit 1; application exit 1; 75 passed, 2 failed, 2 errors (live tests); gate FAIL; Allure GENERATED; workflow FAILED. Evidence: `examples/allure3-full-run-network-blocked/`. This is failure-path evidence, not live validation |
+| Reusing an artifact directory | Exit 2, refused as designed |
+| `terraform fmt -check`, `init -backend=false`, `validate` | Passed (azurerm 4.81.0 obtained from releases.hashicorp.com via a local filesystem mirror because registry.terraform.io was blocked) |
+| Cleanup CLI on `examples/resources.json` | Exit 3; expired=1 active=1 protected=1 invalid=1, each with a reason |
+| Local Selenium test `test_image_page_local` | Not executed: the sandbox chromedriver (147) does not match its Chromium (158), and the matching driver download host was blocked. Runs in full/Docker mode where both are pinned to the same version |
+| Live API, live Selenium, Docker build/run, Jenkins, GitHub Actions, APM, Azure deploy | Not executed |

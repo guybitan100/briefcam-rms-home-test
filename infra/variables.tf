@@ -18,13 +18,17 @@ variable "image" {
 }
 variable "owner" {
   type = string
+  validation {
+    condition     = length(trimspace(var.owner)) > 0
+    error_message = "Owner is required; cleanup treats resources without it as invalid."
+  }
 }
 variable "creation_time" {
   type        = string
   description = "Stable RFC3339 UTC timestamp supplied once by pipeline."
   validation {
-    condition     = can(formatdate("YYYY", var.creation_time))
-    error_message = "Supply an RFC3339 timestamp."
+    condition     = can(formatdate("YYYY", var.creation_time)) && endswith(var.creation_time, "Z")
+    error_message = "Supply an RFC3339 UTC timestamp ending in Z, e.g. 2026-11-30T12:00:00Z."
   }
 }
 variable "ttl_hours" {
@@ -37,4 +41,25 @@ variable "ttl_hours" {
 }
 variable "pipeline_run_id" {
   type = string
+  validation {
+    condition     = length(trimspace(var.pipeline_run_id)) > 0
+    error_message = "Pipeline run ID is required for ownership and cleanup."
+  }
+}
+variable "source_revision" {
+  type        = string
+  description = "Git commit SHA under test, recorded in the run summary and Allure report."
+  default     = "unknown"
+}
+variable "random_seed" {
+  type    = number
+  default = 42
+}
+variable "max_failures" {
+  type    = number
+  default = 0
+  validation {
+    condition     = var.max_failures >= 0 && floor(var.max_failures) == var.max_failures
+    error_message = "Allowed failures must be a non-negative integer."
+  }
 }

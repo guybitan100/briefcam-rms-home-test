@@ -52,3 +52,23 @@ def pytest_sessionfinish(session, exitstatus):
     if path:
         Path(path).write_text(json.dumps({'deselected': getattr(session.config, '_rms_deselected', 0),
                                         'pytest_exit': int(exitstatus)}) + '\n')
+
+
+@pytest.fixture(autouse=True)
+def _allure_suite(request):
+    """Group results in the Allure report by dependency: offline, live API or live UI."""
+    try:
+        import allure
+    except ImportError:
+        yield  # Explicit no-Allure validation mode.
+        return
+    node = request.node
+    if node.get_closest_marker('live'):
+        scope = 'Live UI' if node.get_closest_marker('ui') else 'Live API'
+    elif node.get_closest_marker('ui'):
+        scope = 'Local UI'
+    else:
+        scope = 'Offline'
+    allure.dynamic.parent_suite(scope)
+    allure.dynamic.suite(node.module.__name__.removeprefix('tests.'))
+    yield

@@ -2,6 +2,10 @@
 set -eu
 OUT=${ARTIFACT_DIR:-artifacts}
 mkdir -p "$OUT"
+# Resolve the artifact path against the caller's directory, then run from the
+# repository root so pytest.ini, tests/ and allurerc.mjs are always found.
+OUT=$(cd "$OUT" && pwd)
+cd "$(dirname "$0")"
 # Prevent a new execution from inheriting stale successes or Allure history.
 for name in junit.xml pytest-metadata.json workflow-summary.json allure-results allure-report; do
   if [ -e "$OUT/$name" ]; then
@@ -11,10 +15,10 @@ for name in junit.xml pytest-metadata.json workflow-summary.json allure-results 
 done
 export ARTIFACT_DIR="$OUT" RMS_RUN_METADATA="$OUT/pytest-metadata.json"
 mode=full
-minimum=28
+minimum=79
 app=0
 if [ "${OFFLINE:-false}" = true ]; then
-  mode=offline; minimum=25
+  mode=offline; minimum=75
 else
   python -m rms.main > "$OUT/application.log" 2>&1 || app=$?
 fi
@@ -27,13 +31,14 @@ if [ "${ALLURE_ENABLED:-true}" = true ]; then
 else
   set --
 fi
-if [ "$mode" = offline ]; then set -- "$@" -m 'not live'; fi
+if [ "$mode" = offline ]; then set -- "$@" -m 'not live and not ui'; fi
 rc=0
 python -m pytest "$@" --junitxml="$OUT/junit.xml" --log-file="$OUT/pytest.log" > "$OUT/test-console.log" 2>&1 || rc=$?
 cat "$OUT/test-console.log"
 gate=0
 python -m rms.gate "$OUT/junit.xml" --pytest-exit "$rc" --max-failures "$maximum" --min-tests "$minimum" > "$OUT/quality-gate.log" 2>&1 || gate=$?
 cat "$OUT/quality-gate.log"
+echo "Mode=$mode app_exit=$app pytest_exit=$rc gate_exit=$gate"
 if [ "$report" = FAILED ]; then
   if [ -d "$OUT/allure-results" ] && find "$OUT/allure-results" -name '*-result.json' -size +0c | grep -q .; then
     printf 'ValidationScope=%s\nRevision=%s\nRunID=%s\n' "$mode" "${SOURCE_REVISION:-unknown}" "${PIPELINE_RUN_ID:-local}" > "$OUT/allure-results/environment.properties"

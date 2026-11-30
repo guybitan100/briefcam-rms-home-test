@@ -55,3 +55,57 @@ def test_batch_order(monkeypatch, character_data):
     with RickMortyClient('https://example.test/api') as client:
         monkeypatch.setattr(client,'get',Mock(return_value=[dict(character_data,id=2),character_data]))
         assert [r['id'] for r in client.characters([1,2])] == [1,2]
+
+
+from rms.main import character_ids, format_report, load_config
+
+
+def test_rejects_cross_origin_url():
+    with RickMortyClient('https://example.test/api') as client:
+        for url in ('https://evil.test/api/episode', 'http://example.test/api/episode'):
+            with pytest.raises(ApiError, match='unexpected origin'):
+                client.get(url)
+
+
+@pytest.mark.parametrize('page', [{'results': []}, {'info': {'next': None}}, [], {'results': {}, 'info': {'next': None}}])
+def test_episode_schema_errors(monkeypatch, page):
+    with RickMortyClient('https://example.test/api') as client:
+        monkeypatch.setattr(client, 'get', Mock(return_value=page))
+        with pytest.raises(ApiError, match='schema'):
+            list(client.episodes())
+
+
+def test_batch_rejects_missing_ids(monkeypatch, character_data):
+    with RickMortyClient('https://example.test/api') as client:
+        monkeypatch.setattr(client, 'get', Mock(return_value=[character_data]))
+        with pytest.raises(ApiError, match='Unexpected character IDs'):
+            client.characters([1, 2])
+        with pytest.raises(ValueError):
+            client.characters([1, 1])
+
+
+@pytest.mark.parametrize('change', [{'location': None}, {'location': 'Earth'}, {'id': True}, {'id': 0}, {'name': ' '}, {'image': None}])
+def test_invalid_character(character_data, change):
+    with pytest.raises(ValueError):
+        Character.from_api(dict(character_data, **change))
+
+
+def test_character_ids_dedupes_and_skips_malformed():
+    episode = {'id': 1, 'characters': ['https://x/character/2', 'https://x/character/1/', 'https://x/character/2', 'https://x/character/abc']}
+    assert character_ids(episode) == [2, 1]
+
+
+def test_report_unknown_location(character_data):
+    a = Character.from_api(character_data)
+    b = replace(a, id=2, location='unknown', location_url='')
+    text = format_report({'id': 7, 'name': 'Pilot'}, a, b)
+    assert text.splitlines()[0] == 'Episode: Pilot (ID 7)'
+    assert text.endswith('Same location: unknown\n')
+
+
+def test_load_config_validation():
+    assert load_config({})['minimum'] == 30 and load_config({})['seed'] is None
+    assert load_config({'RANDOM_SEED': '7'})['seed'] == 7
+    for env in ({'MIN_CHARACTERS': 'thirty'}, {'API_TIMEOUT': '0'}, {'RANDOM_SEED': 'x'}):
+        with pytest.raises(ValueError):
+            load_config(env)

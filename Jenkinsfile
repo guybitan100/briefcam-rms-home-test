@@ -10,12 +10,14 @@ pipeline {
     stage('Checkout and validate') {
       steps {
         script {
+          if (!(params.MAX_FAILURES ==~ /\d+/)) { error("MAX_FAILURES must be a non-negative integer, got '${params.MAX_FAILURES}'") }
+          if (params.RANDOM_SEED && !(params.RANDOM_SEED ==~ /-?\d+/)) { error("RANDOM_SEED must be an integer, got '${params.RANDOM_SEED}'") }
           env.RUN_NAME = "rms-${env.BUILD_TAG.replaceAll('[^a-zA-Z0-9_.-]', '-')}"
           env.SOURCE_REVISION = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
           env.PIPELINE_RUN_ID = env.BUILD_TAG
           env.IMAGE = "briefcam-rms:${sh(script:'git rev-parse --short HEAD',returnStdout:true).trim()}-${env.BUILD_NUMBER}"
         }
-        sh 'rm -rf artifacts && mkdir artifacts && chmod 777 artifacts; python3 -m compileall -q rms tests; git rev-parse HEAD > artifacts/revision.txt; docker version'
+        sh 'rm -rf artifacts && mkdir artifacts && chmod 777 artifacts; python3 -m compileall -q rms tests; sh -n run.sh; git rev-parse HEAD > artifacts/revision.txt; docker version'
       }
     }
     stage('Build and tag') { steps { sh 'docker build --label org.opencontainers.image.revision="$(git rev-parse HEAD)" -t "$IMAGE" .' } }

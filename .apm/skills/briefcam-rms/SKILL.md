@@ -10,7 +10,7 @@ Deliver a small maintainable end-to-end automation system within the recommended
 ## Workflow
 1. Read the requirement checklist and README; identify the smallest change that satisfies the task.
 2. Keep HTTP transport, data models, business logic and browser concerns independent. Use batched character retrieval, bounded timeouts and GET retries. Never assume randomness is a stable test oracle.
-3. Implement deterministic unit tests first. Keep public API and Chrome tests explicitly marked live. Use explicit image-load conditions and always release the browser.
+3. Implement deterministic unit tests first. Keep public API and Chrome tests explicitly marked `live`; tests that need Chrome but no public network are marked `ui` only. Offline mode runs `not live and not ui`. When tests are added, update the minimums in run.sh. Use explicit image-load conditions and always release the browser.
 4. Run `python -m compileall -q rms tests` and `OFFLINE=true ./run.sh`. Inspect JUnit, log output and exit codes. Run `./run.sh` with network/Chrome available. Never mark skipped or unexecuted checks as passed.
 5. Build the image, execute with mounted artifacts, inspect the quality gate and test a forced failure. Review Jenkins post cleanup on failure and cancellation.
 6. For infrastructure, run `terraform -chdir=infra fmt -check`, `terraform -chdir=infra init -backend=false` and `terraform -chdir=infra validate` where available. Do not apply or create Azure resources without explicit authorization.

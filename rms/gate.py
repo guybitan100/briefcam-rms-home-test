@@ -1,27 +1,74 @@
+"""Fail-closed quality gate over a single JUnit report.
+
+The same `evaluate` rule is reused by `rms.summary`, so the CI exit code and the
+published workflow summary can never disagree about whether the gate passed.
+"""
 import argparse
 import xml.etree.ElementTree as ET
 
+STATUSES = ('passed', 'failure', 'error', 'skipped')
 
-def main():
-    p = argparse.ArgumentParser()
+
+def read_cases(path):
+    root = ET.parse(path).getroot()
+    if root.tag not in ('testsuites', 'testsuite'):
+        raise ValueError('Expected JUnit testsuites or testsuite')
+    cases = []
+    for case in root.iter('testcase'):
+        status = next((name for name in ('error', 'failure', 'skipped')
+                       if case.find(name) is not None), 'passed')
+        cases.append({'name': f"{case.get('classname', '')}::{case.get('name', '')}",
+                      'status': status, 'seconds': case.get('time', '0')})
+    return cases
+
+
+def count(cases):
+    return {name: sum(c['status'] == name for c in cases) for name in STATUSES}
+
+
+def evaluate(counts, *, pytest_exit, min_tests, max_failures):
+    """Return a list of human-readable reasons the gate fails; empty means PASS."""
+    executed = sum(counts.values()) - counts['skipped']
+    reasons = []
+    if min_tests <= 0 or max_failures < 0:
+        reasons.append('invalid gate configuration')
+    if pytest_exit not in (0, 1):
+        reasons.append(f'pytest exit {pytest_exit} (collection, usage or internal error)')
+    if counts['error']:
+        reasons.append(f"{counts['error']} test error(s)")
+    if executed < min_tests:
+        reasons.append(f'{executed} executed < minimum {min_tests}')
+    if counts['failure'] > max_failures:
+        reasons.append(f"{counts['failure']} failure(s) > allowed {max_failures}")
+    # Exit code and report must agree; a mismatch means the evidence is unreliable.
+    if pytest_exit == 1 and not counts['failure']:
+        reasons.append('pytest reported failure but JUnit has none')
+    if pytest_exit == 0 and counts['failure']:
+        reasons.append('JUnit has failures but pytest exited 0')
+    return reasons
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description='Evaluate the JUnit quality gate')
     p.add_argument('report')
-    p.add_argument('--max-failures',type=int,default=0)
-    p.add_argument('--min-tests',type=int,default=1)
-    p.add_argument('--pytest-exit',type=int,required=True)
-    args = p.parse_args()
+    p.add_argument('--max-failures', type=int, default=0)
+    p.add_argument('--min-tests', type=int, default=1)
+    p.add_argument('--pytest-exit', type=int, required=True)
+    args = p.parse_args(argv)
     try:
-        root = ET.parse(args.report).getroot()
-        cases = root.findall('.//testcase')
-        failures = sum(c.find('failure') is not None for c in cases)
-        errors = sum(c.find('error') is not None for c in cases)
-        skipped = sum(c.find('skipped') is not None for c in cases)
-        executed = len(cases)-skipped
-        passed = args.max_failures >= 0 and args.min_tests > 0 and args.pytest_exit in (0,1) and errors == 0 and executed >= args.min_tests and failures <= args.max_failures and (args.pytest_exit == 0 or failures > 0)
-        print(f'executed={executed} failures={failures} errors={errors} skipped={skipped}; gate={"PASS" if passed else "FAIL"}')
-        return 0 if passed else 1
-    except (OSError, ET.ParseError) as exc:
+        counts = count(read_cases(args.report))
+    except (OSError, ET.ParseError, ValueError) as exc:
         print(f'Invalid report: {exc}')
         return 2
+    reasons = evaluate(counts, pytest_exit=args.pytest_exit,
+                       min_tests=args.min_tests, max_failures=args.max_failures)
+    executed = sum(counts.values()) - counts['skipped']
+    print(f"executed={executed} failures={counts['failure']} errors={counts['error']} "
+          f"skipped={counts['skipped']}; gate={'FAIL' if reasons else 'PASS'}")
+    for reason in reasons:
+        print(f'  - {reason}')
+    return 1 if reasons else 0
+
 
 if __name__ == '__main__':
     raise SystemExit(main())

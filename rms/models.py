@@ -12,11 +12,14 @@ class Character:
 
     @classmethod
     def from_api(cls, data):
-        location = data['location']
-        fields = [data['name'], data['status'], data['species'], location['name'], data['image']]
-        if type(data['id']) is not int or data['id'] <= 0 or not all(isinstance(v, str) and v.strip() for v in fields):
+        location = data.get('location') if isinstance(data, dict) else None
+        if not isinstance(location, dict):
+            raise ValueError('Invalid character location')
+        fields = [data.get('name'), data.get('status'), data.get('species'), location.get('name'), data.get('image')]
+        if type(data.get('id')) is not int or data['id'] <= 0 or not all(isinstance(v, str) and v.strip() for v in fields):
             raise ValueError('Invalid character attributes')
-        return cls(data['id'], *fields, location.get('url', ''))
+        url = location.get('url') or ''
+        return cls(data['id'], *(v.strip() for v in fields), url if isinstance(url, str) else '')
 
     def introduce(self):
         return f'I am {self.name} (ID {self.id}), a {self.species}. Status: {self.status}. Location: {self.location}. Image: {self.image_url}'

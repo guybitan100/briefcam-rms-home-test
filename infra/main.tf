@@ -39,10 +39,12 @@ resource "azurerm_container_group" "test" {
     cpu    = 2
     memory = 4
     environment_variables = {
-      HEADLESS     = "true"
-      OFFLINE      = "false"
-      RANDOM_SEED  = "42"
-      MAX_FAILURES = "0"
+      HEADLESS        = "true"
+      OFFLINE         = "false"
+      RANDOM_SEED     = tostring(var.random_seed)
+      MAX_FAILURES    = tostring(var.max_failures)
+      SOURCE_REVISION = var.source_revision
+      PIPELINE_RUN_ID = var.pipeline_run_id
     }
   }
 }
@@ -51,4 +53,8 @@ output "resource_group" {
 }
 output "container_group" {
   value = azurerm_container_group.test.name
+}
+output "cleanup_tags" {
+  description = "Exact tag set evaluated by rms.cleanup."
+  value       = local.tags
 }
