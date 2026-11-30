@@ -3,3 +3,13 @@
 artifacts
 __pycache__
 .pytest_cache
+.env
+.env.*
+**/.env
+**/.env.*
+node_modules
+.terraform
+**/.terraform
+**/*.tfstate*
+docs
+examples

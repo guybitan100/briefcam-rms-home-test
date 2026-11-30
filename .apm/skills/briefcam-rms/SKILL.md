@@ -19,3 +19,7 @@ Deliver a small maintainable end-to-end automation system within the recommended
 
 ## Acceptance criteria
 All eight task areas are mapped to files. Code is readable, configuration is external, unit tests pass, failures are visible, reports survive the container, and every unverified capability is disclosed. Candidate must personally review and be able to defend or modify every component.
+
+
+## Reporting extension review
+Review `allurerc.mjs`, `rms/summary.py`, `tests/test_summary.py`, `run.sh`, Dockerfile and `.github/workflows/automation.yml`. Allure CLI must be 3.x (default 3.17.0), distinct from the Python adapter version. Preserve genuine raw results, screenshot attachments and JUnit. Generate the report after test failure; do not conceal gate failures or missing evidence. Require a fresh run directory and verify Markdown/JSON summaries agree with JUnit and exit codes. Offline-only validation is conditional, never release-ready. Run `OFFLINE=true ALLURE_ENABLED=false ARTIFACT_DIR=<fresh-dir> ./run.sh` only when Allure cannot be installed, then record the limitation; on an equipped machine use default reporting and verify the actual HTML. Review GitHub step summary, artifact upload and Jenkins description/cleanup. Never claim cancellation cleanup or rendering was exercised without evidence.

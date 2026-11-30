@@ -15,6 +15,14 @@ def test_nonexistent_character(client):
     with pytest.raises(NotFound):
         client.character(999999999)
 
+def attach_screenshot(path):
+    try:
+        import allure
+    except ImportError:
+        return  # Explicit no-Allure validation mode.
+    allure.attach.file(str(path), name=path.name, attachment_type=allure.attachment_type.PNG)
+
+
 @pytest.mark.live
 @pytest.mark.ui
 def test_character_image(client, browser, artifact_dir):
@@ -25,6 +33,13 @@ def test_character_image(client, browser, artifact_dir):
         image = page.open_image(character.image_url)
         path = page.screenshot(image,character,artifact_dir)
         assert path.stat().st_size > 0
+        attach_screenshot(path)
     except Exception:
-        browser.save_screenshot(str(artifact_dir / 'failure.png'))
+        try:
+            failure = artifact_dir / 'failure.png'
+            if browser.save_screenshot(str(failure)):
+                attach_screenshot(failure)
+        except Exception:
+            import logging
+            logging.exception('Could not capture failure screenshot')
         raise

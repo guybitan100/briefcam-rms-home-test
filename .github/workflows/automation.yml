@@ -1,0 +1,72 @@
+name: RMS automation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      offline:
+        description: Offline checks only (not release validation)
+        type: boolean
+        default: false
+      max_failures:
+        description: Allowed assertion failures
+        type: string
+        default: '0'
+      random_seed:
+        description: Reproducible selection seed
+        type: string
+        default: '42'
+permissions:
+  contents: read
+jobs:
+  automation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OFFLINE: ${{ inputs.offline && 'true' || 'false' }}
+      MAX_FAILURES: ${{ inputs.max_failures || '0' }}
+      RANDOM_SEED: ${{ inputs.random_seed || '42' }}
+      SOURCE_REVISION: ${{ github.sha }}
+      PIPELINE_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate source
+        run: |
+          python3 -m compileall -q rms tests
+          sh -n run.sh
+          mkdir -p artifacts
+          chmod 777 artifacts
+      - name: Build revision-tagged image
+        id: build
+        run: docker build --label "org.opencontainers.image.revision=$SOURCE_REVISION" -t "briefcam-rms:$PIPELINE_RUN_ID" .
+      - name: Run automation and quality gate
+        id: execute
+        run: |
+          docker run --rm --name "rms-$PIPELINE_RUN_ID" --shm-size=1g \
+            -e OFFLINE -e MAX_FAILURES -e RANDOM_SEED -e SOURCE_REVISION -e PIPELINE_RUN_ID \
+            -v "$PWD/artifacts:/artifacts" "briefcam-rms:$PIPELINE_RUN_ID"
+      - name: Workflow summary
+        if: always()
+        env:
+          BUILD_STATUS: ${{ steps.build.outcome }}
+          RUN_STATUS: ${{ steps.execute.outcome }}
+        run: |
+          mkdir -p artifacts
+          if [ ! -f artifacts/workflow-summary.md ]; then
+            printf '# BriefCam RMS | Workflow Summary\n\nExecution evidence unavailable. Build: %s; run: %s.\n' "$BUILD_STATUS" "$RUN_STATUS" > artifacts/workflow-summary.md
+          fi
+          cat artifacts/workflow-summary.md >> "$GITHUB_STEP_SUMMARY"
+          printf '\n**Docker build:** %s · **Execution step:** %s\n' "$BUILD_STATUS" "$RUN_STATUS" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rms-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Clean run-specific Docker resources
+        if: always()
+        run: |
+          docker rm -f "rms-$PIPELINE_RUN_ID" 2>/dev/null || true
+          docker image rm "briefcam-rms:$PIPELINE_RUN_ID" 2>/dev/null || true

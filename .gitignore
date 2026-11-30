@@ -6,3 +6,7 @@ __pycache__/
 *.tfvars
 artifacts/
 apm_modules/
+.env
+.env.*
+!.env.example
+node_modules/

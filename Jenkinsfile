@@ -11,6 +11,8 @@ pipeline {
       steps {
         script {
           env.RUN_NAME = "rms-${env.BUILD_TAG.replaceAll('[^a-zA-Z0-9_.-]', '-')}"
+          env.SOURCE_REVISION = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+          env.PIPELINE_RUN_ID = env.BUILD_TAG
           env.IMAGE = "briefcam-rms:${sh(script:'git rev-parse --short HEAD',returnStdout:true).trim()}-${env.BUILD_NUMBER}"
         }
         sh 'rm -rf artifacts && mkdir artifacts && chmod 777 artifacts; python3 -m compileall -q rms tests; git rev-parse HEAD > artifacts/revision.txt; docker version'
@@ -19,7 +21,7 @@ pipeline {
     stage('Build and tag') { steps { sh 'docker build --label org.opencontainers.image.revision="$(git rev-parse HEAD)" -t "$IMAGE" .' } }
     stage('Execute and quality gate') {
       steps {
-        sh '''docker run --rm --name "$RUN_NAME" --shm-size=1g -e OFFLINE -e MAX_FAILURES -e RANDOM_SEED -v "$WORKSPACE/artifacts:/artifacts" "$IMAGE"'''
+        sh '''docker run --rm --name "$RUN_NAME" --shm-size=1g -e OFFLINE -e MAX_FAILURES -e RANDOM_SEED -e SOURCE_REVISION -e PIPELINE_RUN_ID -v "$WORKSPACE/artifacts:/artifacts" "$IMAGE"'''
         script { if (params.OFFLINE) { unstable('Offline checks only; live validation not executed') } }
       }
     }
@@ -28,8 +30,15 @@ pipeline {
     always {
       script {
         try {
-          junit allowEmptyResults: true, testResults: 'artifacts/junit.xml', skipMarkingBuildUnstable: true
+          if (fileExists('artifacts/workflow-summary.json')) {
+            def status = new groovy.json.JsonSlurperClassic().parseText(readFile('artifacts/workflow-summary.json'))
+            currentBuild.description = "${status.workflow_status}: ${status.counts.passed} passed, ${status.counts.failure} failed, ${status.counts.error} errors"
+            if (status.workflow_status == 'CONDITIONAL') { unstable('Conditional execution; not release-ready') }
+          } else {
+            currentBuild.description = 'No execution summary available'
+          }
           archiveArtifacts artifacts: 'artifacts/**', allowEmptyArchive: true
+          junit allowEmptyResults: true, testResults: 'artifacts/junit.xml', skipMarkingBuildUnstable: true
         } finally {
           sh '''if [ -n "${RUN_NAME:-}" ]; then docker rm -f "$RUN_NAME" 2>/dev/null || true; fi
           if [ -n "${IMAGE:-}" ]; then docker image rm "$IMAGE" 2>/dev/null || true; fi'''

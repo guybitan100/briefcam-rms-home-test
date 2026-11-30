@@ -37,3 +37,18 @@ def artifact_dir():
     path = Path(os.getenv('ARTIFACT_DIR','artifacts')) / 'screenshots'
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def pytest_deselected(items):
+    # Capture deselection independently of JUnit (which only lists selected cases).
+    if items:
+        config = items[0].config
+        config._rms_deselected = getattr(config, '_rms_deselected', 0) + len(items)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    import json
+    path = os.getenv('RMS_RUN_METADATA')
+    if path:
+        Path(path).write_text(json.dumps({'deselected': getattr(session.config, '_rms_deselected', 0),
+                                        'pytest_exit': int(exitstatus)}) + '\n')

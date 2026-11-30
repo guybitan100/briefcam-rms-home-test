@@ -1,0 +1,150 @@
+{
+  "workflow_status": "FAILED",
+  "mode": "offline",
+  "revision": "unknown",
+  "run_id": "local",
+  "application_exit": null,
+  "pytest_exit": 0,
+  "quality_gate_exit": 1,
+  "allure_status": "DISABLED",
+  "min_tests": 999,
+  "max_failures": 0,
+  "junit_error": null,
+  "selected_results": 25,
+  "executed": 25,
+  "deselected": 3,
+  "counts": {
+    "passed": 25,
+    "failure": 0,
+    "error": 0,
+    "skipped": 0
+  },
+  "pass_rate_pct": 100.0,
+  "cases": [
+    {
+      "name": "tests.test_cleanup::test_expired_at_boundary",
+      "status": "passed",
+      "seconds": "0.022"
+    },
+    {
+      "name": "tests.test_cleanup::test_active",
+      "status": "passed",
+      "seconds": "0.000"
+    },
+    {
+      "name": "tests.test_cleanup::test_invalid_and_protected",
+      "status": "passed",
+      "seconds": "0.000"
+    },
+    {
+      "name": "tests.test_cleanup::test_dry_run_and_apply",
+      "status": "passed",
+      "seconds": "0.003"
+    },
+    {
+      "name": "tests.test_summary::test_status[full-0-0-0-GENERATED-<testcase name=\"ok\"/>-PASSED]",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_summary::test_status[offline-None-0-0-GENERATED-<testcase name=\"ok\"/>-CONDITIONAL]",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_summary::test_status[full-0-0-0-DISABLED-<testcase name=\"ok\"/>-FAILED]",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_summary::test_status[full-0-0-0-FAILED-<testcase name=\"ok\"/>-FAILED]",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_summary::test_status[full-1-0-0-GENERATED-<testcase name=\"ok\"/>-FAILED]",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_summary::test_status[full-0-1-1-GENERATED-<testcase name=\"bad\"><failure/></testcase>-FAILED]",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_summary::test_status[full-0-2-0-GENERATED-<testcase name=\"ok\"/>-FAILED]",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_summary::test_status[full-0-0-0-GENERATED-<testcase name=\"skip\"><skipped/></testcase>-FAILED]",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_summary::test_status[full-0-0-0-GENERATED-None-FAILED]",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_summary::test_status[full-0-0-0-GENERATED-<testcase name=\"err\"><error/></testcase>-FAILED]",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_summary::test_tolerated_failure_is_conditional",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_unit::test_location[Earth-https://example.test/location/1-True]",
+      "status": "passed",
+      "seconds": "0.000"
+    },
+    {
+      "name": "tests.test_unit::test_location[Mars-https://example.test/location/2-False]",
+      "status": "passed",
+      "seconds": "0.000"
+    },
+    {
+      "name": "tests.test_unit::test_location[unknown--None]",
+      "status": "passed",
+      "seconds": "0.000"
+    },
+    {
+      "name": "tests.test_unit::test_pagination",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_unit::test_pagination_cycle",
+      "status": "passed",
+      "seconds": "0.000"
+    },
+    {
+      "name": "tests.test_unit::test_select_pair",
+      "status": "passed",
+      "seconds": "0.001"
+    },
+    {
+      "name": "tests.test_unit::test_no_eligible_episode",
+      "status": "passed",
+      "seconds": "0.000"
+    },
+    {
+      "name": "tests.test_unit::test_not_found_mapping",
+      "status": "passed",
+      "seconds": "0.000"
+    },
+    {
+      "name": "tests.test_unit::test_batch_order",
+      "status": "passed",
+      "seconds": "0.000"
+    },
+    {
+      "name": "tests.test_workflow::test_end_to_end_local",
+      "status": "passed",
+      "seconds": "0.508"
+    }
+  ]
+}
