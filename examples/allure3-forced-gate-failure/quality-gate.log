@@ -1,2 +1,0 @@
-executed=75 failures=0 errors=0 skipped=0; gate=FAIL
-  - 75 executed < minimum 999

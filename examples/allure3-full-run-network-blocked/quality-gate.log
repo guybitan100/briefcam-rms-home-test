@@ -1,3 +1,0 @@
-executed=79 failures=2 errors=2 skipped=0; gate=FAIL
-  - 2 test error(s)
-  - 2 failure(s) > allowed 0

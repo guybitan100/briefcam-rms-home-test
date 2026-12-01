@@ -24,8 +24,8 @@ Read the original assignment if available (do not copy confidential material int
 - `rms/api.py`, `rms/models.py`, `rms/main.py`, `rms/image_page.py`, `rms/gate.py`, `rms/summary.py`, `rms/cleanup.py`.
 - `tests/*.py`, `pytest.ini`.
 - `Dockerfile`, `run.sh`, `Jenkinsfile`, `.github/workflows/automation.yml`, `allurerc.mjs`, `requirements.txt`, `.dockerignore`, `.gitignore`.
-- `infra/main.tf`, `infra/variables.tf`, `infra/example.tfvars.example`, `examples/resources.json`.
-- `docs/RMS_Engineering_Masterbook.pdf` (B8 troubleshooting: chapters 18-19) and `examples/allure3-*/` evidence.
+- `infra/main.tf`, `infra/variables.tf`, `infra/example.tfvars.example`, `infra/resources.example.json`.
+- `docs/RMS_Engineering_Masterbook.pdf` (B8 troubleshooting: chapters 18-19) and CI run artifacts for evidence.
 
 For a focused review, inspect the diff first and trace its callers, tests, configuration and documentation. For full review, cover all eight requirements. If paths have changed, discover actual equivalents rather than assuming a file is missing. ZIP distributions may lack `.git`; use the available tree and state this limitation.
 
@@ -109,8 +109,8 @@ For a focused review, inspect the diff first and trace its callers, tests, confi
    python -m compileall -q rms tests
    OUT=$(mktemp -d)
    ARTIFACT_DIR="$OUT" OFFLINE=true MAX_FAILURES=0 ./run.sh
-   python -m rms.cleanup examples/resources.json --now 2026-11-30T12:00:00Z
-   python -m rms.cleanup examples/resources.json --now 2026-11-30T12:00:00Z --apply
+   python -m rms.cleanup infra/resources.example.json --now 2026-11-30T12:00:00Z
+   python -m rms.cleanup infra/resources.example.json --now 2026-11-30T12:00:00Z --apply
    sh -n run.sh
    git diff --check  # only in a Git checkout
    ```

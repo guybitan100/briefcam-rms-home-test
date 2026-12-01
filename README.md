@@ -11,7 +11,7 @@ A small Python automation system for the Rick and Morty API, with Pytest/Seleniu
 | 4 Docker | `Dockerfile`, `run.sh` | artifacts bind-mounted to `/artifacts` |
 | 5 CI/CD | `Jenkinsfile`, `.github/workflows/automation.yml`, `rms/gate.py`, `rms/summary.py` | `tests/test_gate.py`, `tests/test_summary.py` |
 | 6 Azure IaC | `infra/main.tf`, `infra/variables.tf` | `terraform validate` in CI |
-| 7 Cleanup CLI | `rms/cleanup.py`, `examples/resources.json` | `tests/test_cleanup.py` |
+| 7 Cleanup CLI | `rms/cleanup.py`, `infra/resources.example.json` | `tests/test_cleanup.py` |
 | 8 Troubleshooting | Masterbook chapters 18-19 (`docs/RMS_Engineering_Masterbook.pdf`) | - |
 
 ## Architecture
@@ -64,18 +64,18 @@ Shared state: an Azure Blob backend with a separate key per environment/run, Ent
 
 ## Cleanup utility
 ```sh
-python -m rms.cleanup examples/resources.json --now 2026-11-30T12:00:00Z          # dry-run (default)
-python -m rms.cleanup examples/resources.json --now 2026-11-30T12:00:00Z --apply  # simulated deletion
+python -m rms.cleanup infra/resources.example.json --now 2026-11-30T12:00:00Z          # dry-run (default)
+python -m rms.cleanup infra/resources.example.json --now 2026-11-30T12:00:00Z --apply  # simulated deletion
 ```
 Only resources tagged `purpose=briefcam-rms-test` with a name, owner, run ID, timezone-aware creation time and positive whole-number TTL can expire; anything else is `PROTECTED` or `INVALID`, never a candidate. `1.9`, `true` and `"6h"` are invalid, not truncated. Each line gives its reason, followed by a `SUMMARY` line. `--apply` never changes the JSON or Azure. Exit codes: 0 valid inventory, 2 unreadable inventory or bad arguments, 3 at least one invalid record. Expiry is inclusive at creation + TTL.
 
 ## Validation evidence
 - **GitHub Actions**: every push on 2026-11-30 (commits `e696a72` to `c323d55`) completed with both jobs green. In full mode `run.sh` exits 0 only when the application succeeds, at least 79 tests run without failure and the Allure report is generated, so these runs exercised the live API, Chrome, the Docker build and Allure on GitHub's runners. Per-run evidence is in the `rms-results-*` workflow artifact.
-- **Local, Allure 3.17.0** (`examples/`): `allure3-offline-run` (75 passed, gate PASS, CONDITIONAL), `allure3-forced-gate-failure` (`MIN_TESTS=999`, gate FAIL, exit 1), `allure3-full-run-network-blocked` (public API blocked: live tests fail, gate FAIL, workflow FAILED). Test names in these files reflect the suite at the time of recording.
+- **Local failure paths** (not committed): forced gate failure (`MIN_TESTS=999`, gate FAIL, exit 1), reused or stale artifact directory (exit 2), invalid thresholds (exit 2) and a blocked public API (live tests fail, workflow FAILED).
 - **Not executed**: Jenkins (including cancellation cleanup), APM CLI, any Azure deployment.
 
 ## Known limitations and incomplete tasks
-- No browser screenshot is committed under `examples/`; it is produced by every full run (see the GitHub Actions artifact).
+- No example reports, logs or screenshots are committed; every CI run publishes JUnit, logs, the Allure report, the workflow summary and screenshots as the `rms-results-*` artifact (retained 14 days).
 - Public API availability and schema are external dependencies; live checks use fixed IDs but can still fail on upstream changes. Retries are bounded and only for idempotent GETs.
 - The UI test verifies a fixed character (`UI_CHARACTER_ID`) rather than one of the randomly selected pair, for determinism.
 - HTTP redirects are followed without re-checking the origin, and Chrome navigates to the API-supplied image URL without an allowlist.

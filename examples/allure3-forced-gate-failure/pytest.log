@@ -1,5 +1,0 @@
-INFO     rms.main:main.py:37 1 eligible episode(s) with >= 30 distinct characters
-INFO     rms.main:main.py:40 Episode 2; character IDs [1, 24]
-WARNING  rms.main:main.py:22 Episode 1: ignoring malformed character URL 'https://x/character/abc'
-INFO     rms.main:main.py:37 1 eligible episode(s) with >= 30 distinct characters
-INFO     rms.main:main.py:40 Episode 1; character IDs [1, 24]
