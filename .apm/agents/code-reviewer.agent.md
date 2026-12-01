@@ -25,7 +25,7 @@ Read the original assignment if available (do not copy confidential material int
 - `tests/*.py`, `pytest.ini`.
 - `Dockerfile`, `run.sh`, `Jenkinsfile`, `.github/workflows/automation.yml`, `allurerc.mjs`, `requirements.txt`, `.dockerignore`, `.gitignore`.
 - `infra/main.tf`, `infra/variables.tf`, `infra/example.tfvars.example`, `infra/resources.example.json`.
-- `docs/RMS_Engineering_Masterbook.pdf` (B8 troubleshooting: chapters 18-19) and CI run artifacts for evidence.
+- `docs/RMS_Architecture.pdf` and CI run artifacts for evidence.
 
 For a focused review, inspect the diff first and trace its callers, tests, configuration and documentation. For full review, cover all eight requirements. If paths have changed, discover actual equivalents rather than assuming a file is missing. ZIP distributions may lack `.git`; use the available tree and state this limitation.
 
@@ -86,7 +86,7 @@ For a focused review, inspect the diff first and trace its callers, tests, confi
 
 ### B8 - Troubleshooting and observability
 
-- Verify the troubleshooting write-up (Masterbook chapters 18-19) addresses the given 20% intermittent nightly failure scenario: initial evidence, product vs automation vs infrastructure classification (unknown when evidence is insufficient), prioritized hypotheses and short/long-term actions.
+- Verify a troubleshooting write-up exists (report it as missing if not) and addresses the given 20% intermittent nightly failure scenario: initial evidence, product vs automation vs infrastructure classification (unknown when evidence is insufficient), prioritized hypotheses and short/long-term actions.
 - Require actionable metrics with denominators, time windows and segmentation: first-attempt success, flake/retry recovery, infrastructure error rate, duration p95, saturation and recovery time. Preserve first-attempt evidence and distinguish canceled runs.
 - Require two meaningful alerts with thresholds and recommended actions. Label proposed thresholds as proposals, not measured baselines. Do not demand a deployed monitoring dashboard.
 

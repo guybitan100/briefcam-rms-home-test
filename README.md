@@ -16,12 +16,7 @@ The assignment uses the public Rick and Morty API as a stand-in for a product en
 | Operations | TTL cleanup CLI (dry-run by default, simulated deletion) |
 
 ## Documentation
-| Document | Content |
-|---|---|
-| [`docs/RMS_Engineering_Masterbook.pdf`](docs/RMS_Engineering_Masterbook.pdf) | 22-chapter engineering book: assignment, architecture, each component, CI/CD, cloud, reliability, AI governance |
-| [`docs/RMS_Architecture.pdf`](docs/RMS_Architecture.pdf) | 30-slide architecture deck for the technical interview |
-
-Both documents were prepared from an earlier snapshot and also describe proposed, unimplemented designs. This README describes only what is in the code; where they differ, the code is authoritative.
+[`docs/RMS_Architecture.pdf`](docs/RMS_Architecture.pdf) is a 30-slide architecture deck for the technical interview. It was prepared from an earlier snapshot and also describes proposed, unimplemented designs. This README describes only what is in the code; where they differ, the code is authoritative.
 
 ## Assignment scope
 | # | Task | Implementation |
@@ -33,7 +28,7 @@ Both documents were prepared from an earlier snapshot and also describe proposed
 | B5 | CI with validation, build/tag, execution, quality gate, publishing and cleanup | `.github/workflows/automation.yml`, `Jenkinsfile`, `rms/gate.py`, `rms/summary.py` |
 | B6 | Minimal Azure Terraform: resource group, compute, naming, five tags | `infra/` |
 | B7 | Safe TTL cleanup CLI | `rms/cleanup.py`, `infra/resources.example.json` |
-| B8 | Investigation of the 20% intermittent nightly failure | Written answer: Masterbook chapters 18-19 (no code) |
+| B8 | Investigation of the 20% intermittent nightly failure | Not included (written answer, no code) |
 
 ## Architecture
 ```mermaid
@@ -150,7 +145,6 @@ terraform -chdir=infra fmt -check && terraform -chdir=infra init -backend=false 
   - ChatGPT: initial implementation.
   - Claude Code: improvement, optimisation and review passes.
   - Gemini Notebook: the slide deck.
-  - The engineering book is AI-generated study material supplied by the candidate.
 - **Requests** (translated where originally in Hebrew):
   - "I received a home assignment. Study it, explain what needs to be done. I want to build it with .apm, a skill and code."
   - "Add Allure report version 3 and a workflow summary with status and test results."
