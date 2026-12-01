@@ -7,7 +7,8 @@ mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 cd "$(dirname "$0")"
 # Prevent a new execution from inheriting stale successes or Allure history.
-for name in junit.xml pytest-metadata.json workflow-summary.json allure-results allure-report; do
+for name in junit.xml pytest-metadata.json workflow-summary.json allure-results allure-report \
+            screenshots characters_introduction.txt application.log test-console.log quality-gate.log; do
   if [ -e "$OUT/$name" ]; then
     echo "Use a fresh ARTIFACT_DIR: $OUT/$name already exists" >&2
     exit 2
@@ -16,14 +17,18 @@ done
 export ARTIFACT_DIR="$OUT" RMS_RUN_METADATA="$OUT/pytest-metadata.json"
 mode=full
 minimum=79
-app=0
-if [ "${OFFLINE:-false}" = true ]; then
-  mode=offline; minimum=75
-else
-  python -m rms.main > "$OUT/application.log" 2>&1 || app=$?
-fi
+if [ "${OFFLINE:-false}" = true ]; then mode=offline; minimum=75; fi
 minimum=${MIN_TESTS:-$minimum}
 maximum=${MAX_FAILURES:-0}
+for value in "$minimum" "$maximum"; do
+  case $value in
+    ''|*[!0-9]*) echo "MIN_TESTS and MAX_FAILURES must be non-negative integers" >&2; exit 2 ;;
+  esac
+done
+app=0
+if [ "$mode" = full ]; then
+  python -m rms.main > "$OUT/application.log" 2>&1 || app=$?
+fi
 report=DISABLED
 if [ "${ALLURE_ENABLED:-true}" = true ]; then
   set -- --alluredir="$OUT/allure-results" --clean-alluredir

@@ -1,7 +1,8 @@
+import logging
 import os
 import pytest
-from rms.models import Character
 from rms.api import NotFound
+from rms.models import Character
 
 @pytest.mark.live
 def test_positive_api(client):
@@ -26,7 +27,7 @@ def attach_screenshot(path):
 @pytest.mark.live
 @pytest.mark.ui
 def test_character_image(client, browser, artifact_dir):
-    from rms.image_page import ImagePage
+    from rms.image_page import ImagePage, screenshot_path
     character = Character.from_api(client.character(int(os.getenv('UI_CHARACTER_ID','1'))))
     page = ImagePage(browser)
     try:
@@ -35,11 +36,11 @@ def test_character_image(client, browser, artifact_dir):
         assert path.stat().st_size > 0
         attach_screenshot(path)
     except Exception:
+        # Best effort: never let a screenshot error mask the original failure.
         try:
-            failure = artifact_dir / 'failure.png'
+            failure = screenshot_path(artifact_dir, character, '-failure.png')
             if browser.save_screenshot(str(failure)):
                 attach_screenshot(failure)
         except Exception:
-            import logging
             logging.exception('Could not capture failure screenshot')
         raise

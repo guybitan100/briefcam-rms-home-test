@@ -4,8 +4,7 @@ The `ui` test drives real Chrome against a loopback server so the browser
 synchronisation and screenshot logic is verified even when the public API is down.
 """
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
+from http.server import SimpleHTTPRequestHandler
 import struct
 import zlib
 import pytest
@@ -46,18 +45,11 @@ def test_screenshot_failure_raises(tmp_path, character_data):
 
 
 @pytest.mark.ui
-def test_image_page_local(browser, tmp_path, character_data):
+def test_image_page_local(browser, tmp_path, character_data, serve):
     (tmp_path / 'avatar.png').write_bytes(png(32, 32))
-    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=str(tmp_path)))
-    thread = Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        page = ImagePage(browser, timeout=10)
-        image = page.open_image(f'http://127.0.0.1:{server.server_port}/avatar.png')
-        assert browser.execute_script('return arguments[0].naturalWidth', image) == 32
-        path = page.screenshot(image, Character.from_api(character_data), tmp_path / 'shots')
-        assert path.read_bytes().startswith(b'\x89PNG')
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=2)
+    base = serve(partial(SimpleHTTPRequestHandler, directory=str(tmp_path)))
+    page = ImagePage(browser, timeout=10)
+    image = page.open_image(f'{base}/avatar.png')
+    assert browser.execute_script('return arguments[0].naturalWidth', image) == 32
+    path = page.screenshot(image, Character.from_api(character_data), tmp_path / 'shots')
+    assert path.read_bytes().startswith(b'\x89PNG')

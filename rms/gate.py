@@ -26,9 +26,13 @@ def count(cases):
     return {name: sum(c['status'] == name for c in cases) for name in STATUSES}
 
 
+def executed(counts):
+    return sum(counts.values()) - counts['skipped']
+
+
 def evaluate(counts, *, pytest_exit, min_tests, max_failures):
     """Return a list of human-readable reasons the gate fails; empty means PASS."""
-    executed = sum(counts.values()) - counts['skipped']
+    ran = executed(counts)
     reasons = []
     if min_tests <= 0 or max_failures < 0:
         reasons.append('invalid gate configuration')
@@ -36,8 +40,8 @@ def evaluate(counts, *, pytest_exit, min_tests, max_failures):
         reasons.append(f'pytest exit {pytest_exit} (collection, usage or internal error)')
     if counts['error']:
         reasons.append(f"{counts['error']} test error(s)")
-    if executed < min_tests:
-        reasons.append(f'{executed} executed < minimum {min_tests}')
+    if ran < min_tests:
+        reasons.append(f'{ran} executed < minimum {min_tests}')
     if counts['failure'] > max_failures:
         reasons.append(f"{counts['failure']} failure(s) > allowed {max_failures}")
     # Exit code and report must agree; a mismatch means the evidence is unreliable.
@@ -62,8 +66,7 @@ def main(argv=None):
         return 2
     reasons = evaluate(counts, pytest_exit=args.pytest_exit,
                        min_tests=args.min_tests, max_failures=args.max_failures)
-    executed = sum(counts.values()) - counts['skipped']
-    print(f"executed={executed} failures={counts['failure']} errors={counts['error']} "
+    print(f"executed={executed(counts)} failures={counts['failure']} errors={counts['error']} "
           f"skipped={counts['skipped']}; gate={'FAIL' if reasons else 'PASS'}")
     for reason in reasons:
         print(f'  - {reason}')

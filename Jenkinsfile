@@ -15,7 +15,8 @@ pipeline {
           env.RUN_NAME = "rms-${env.BUILD_TAG.replaceAll('[^a-zA-Z0-9_.-]', '-')}"
           env.SOURCE_REVISION = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
           env.PIPELINE_RUN_ID = env.BUILD_TAG
-          env.IMAGE = "briefcam-rms:${sh(script:'git rev-parse --short HEAD',returnStdout:true).trim()}-${env.BUILD_NUMBER}"
+          // BUILD_TAG is unique per job and build, so parallel jobs never share (or delete) an image.
+          env.IMAGE = "briefcam-rms:${sh(script:'git rev-parse --short HEAD',returnStdout:true).trim()}-${env.RUN_NAME}"
         }
         sh 'rm -rf artifacts && mkdir artifacts && chmod 777 artifacts; python3 -m compileall -q rms tests; sh -n run.sh; git rev-parse HEAD > artifacts/revision.txt; docker version'
       }

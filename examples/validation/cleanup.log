@@ -1,4 +1,0 @@
-EXPIRED    rms-expired NO_CHANGE
-ACTIVE     rms-active NO_CHANGE
-PROTECTED  production NO_CHANGE
-INVALID    bad-metadata NO_CHANGE

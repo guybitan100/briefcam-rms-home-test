@@ -1,12 +1,39 @@
+from contextlib import ExitStack, contextmanager
+from http.server import ThreadingHTTPServer
+import json
 import os
 from pathlib import Path
+from threading import Thread
 import pytest
 from rms.api import RickMortyClient
+from rms.main import load_config
+
 
 @pytest.fixture
 def client():
-    with RickMortyClient(os.getenv('API_BASE_URL', 'https://rickandmortyapi.com/api'), float(os.getenv('API_TIMEOUT','15'))) as c:
+    config = load_config()
+    with RickMortyClient(config['base_url'], config['timeout']) as c:
         yield c
+
+
+@contextmanager
+def _serving(handler):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f'http://127.0.0.1:{server.server_port}'
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+@pytest.fixture
+def serve():
+    """Start a loopback HTTP server for a handler class; returns its base URL. Always shut down."""
+    with ExitStack() as stack:
+        yield lambda handler: stack.enter_context(_serving(handler))
 
 @pytest.fixture
 def character_data():
@@ -47,7 +74,6 @@ def pytest_deselected(items):
 
 
 def pytest_sessionfinish(session, exitstatus):
-    import json
     path = os.getenv('RMS_RUN_METADATA')
     if path:
         Path(path).write_text(json.dumps({'deselected': getattr(session.config, '_rms_deselected', 0),

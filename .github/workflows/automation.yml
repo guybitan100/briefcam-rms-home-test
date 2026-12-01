@@ -42,6 +42,14 @@ jobs:
           pip install -r requirements.txt
           sh -n run.sh
           ./run.sh
+      - name: Upload offline evidence on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rms-offline-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/offline/
+          if-no-files-found: warn
+          retention-days: 14
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_wrapper: false
@@ -62,12 +70,9 @@ jobs:
       PIPELINE_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
-      - name: Validate source
-        run: |
-          python3 -m compileall -q rms tests
-          sh -n run.sh
-          mkdir -p artifacts
-          chmod 777 artifacts
+      - name: Prepare artifact directory
+        # Source was validated by the `checks` job; the container runs as UID 10001.
+        run: mkdir -p artifacts && chmod 777 artifacts
       - name: Build revision-tagged image
         id: build
         run: docker build --label "org.opencontainers.image.revision=$SOURCE_REVISION" -t "briefcam-rms:$PIPELINE_RUN_ID" .

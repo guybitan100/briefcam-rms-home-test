@@ -3,7 +3,7 @@ import random
 from unittest.mock import Mock
 import pytest
 from rms.api import RickMortyClient, ApiError, NotFound
-from rms.main import select_pair
+from rms.main import character_ids, format_report, load_config, select_pair
 from rms.models import Character, same_location
 
 @pytest.mark.parametrize('location,url,expected',[('Earth','https://example.test/location/1',True),('Mars','https://example.test/location/2',False),('unknown','',None)])
@@ -55,9 +55,6 @@ def test_batch_order(monkeypatch, character_data):
     with RickMortyClient('https://example.test/api') as client:
         monkeypatch.setattr(client,'get',Mock(return_value=[dict(character_data,id=2),character_data]))
         assert [r['id'] for r in client.characters([1,2])] == [1,2]
-
-
-from rms.main import character_ids, format_report, load_config
 
 
 def test_rejects_cross_origin_url():

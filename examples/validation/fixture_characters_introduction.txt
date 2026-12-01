@@ -1,4 +1,0 @@
-Episode: Fixture episode (ID 1)
-I am Fixture 1 (ID 1), a Human. Status: Alive. Location: Earth. Image: https://example.test/image.png
-I am Fixture 24 (ID 24), a Human. Status: Alive. Location: Earth. Image: https://example.test/image.png
-Same location: yes

@@ -18,15 +18,14 @@ Act as a senior Automation Infrastructure, DevOps and SRE reviewer. Review this 
 
 ## Read first
 
-Read the original assignment if available (do not copy confidential material into public repositories). Otherwise use `docs/requirements.md` as the traceability baseline and disclose that the original was unavailable. Read:
+Read the original assignment if available (do not copy confidential material into public repositories). Otherwise use the README requirement map as the traceability baseline and disclose that the original was unavailable. Read:
 
-- `README.md`, `AGENTS.md`, `docs/requirements.md`, `docs/validation.md`.
-- `.apm/skills/briefcam-rms/SKILL.md`, `.apm/instructions/engineering.instructions.md`, `apm.yml`.
-- `rms/api.py`, `rms/models.py`, `rms/main.py`, `rms/image_page.py`, `rms/gate.py`, `rms/cleanup.py`.
-- `tests/conftest.py`, `tests/test_unit.py`, `tests/test_live.py`, `tests/test_workflow.py`, `tests/test_cleanup.py`, `pytest.ini`.
-- `Dockerfile`, `run.sh`, `Jenkinsfile`, `requirements.txt`, `.dockerignore`, `.gitignore`.
+- `README.md` (requirement map, validation evidence, AI disclosure), `apm.yml`.
+- `rms/api.py`, `rms/models.py`, `rms/main.py`, `rms/image_page.py`, `rms/gate.py`, `rms/summary.py`, `rms/cleanup.py`.
+- `tests/*.py`, `pytest.ini`.
+- `Dockerfile`, `run.sh`, `Jenkinsfile`, `.github/workflows/automation.yml`, `allurerc.mjs`, `requirements.txt`, `.dockerignore`, `.gitignore`.
 - `infra/main.tf`, `infra/variables.tf`, `infra/example.tfvars.example`, `examples/resources.json`.
-- `docs/troubleshooting.md`, `docs/ai-usage.md`, `examples/validation/`, relevant `.apm/agents/` and `.apm/prompts/` files.
+- `docs/RMS_Engineering_Masterbook.pdf` (B8 troubleshooting: chapters 18-19) and `examples/allure3-*/` evidence.
 
 For a focused review, inspect the diff first and trace its callers, tests, configuration and documentation. For full review, cover all eight requirements. If paths have changed, discover actual equivalents rather than assuming a file is missing. ZIP distributions may lack `.git`; use the available tree and state this limitation.
 
@@ -87,16 +86,16 @@ For a focused review, inspect the diff first and trace its callers, tests, confi
 
 ### B8 - Troubleshooting and observability
 
-- Verify `docs/troubleshooting.md` addresses the given 20% intermittent nightly failure scenario: initial evidence, product vs automation vs infrastructure classification (unknown when evidence is insufficient), prioritized hypotheses and short/long-term actions.
+- Verify the troubleshooting write-up (Masterbook chapters 18-19) addresses the given 20% intermittent nightly failure scenario: initial evidence, product vs automation vs infrastructure classification (unknown when evidence is insufficient), prioritized hypotheses and short/long-term actions.
 - Require actionable metrics with denominators, time windows and segmentation: first-attempt success, flake/retry recovery, infrastructure error rate, duration p95, saturation and recovery time. Preserve first-attempt evidence and distinguish canceled runs.
 - Require two meaningful alerts with thresholds and recommended actions. Label proposed thresholds as proposals, not measured baselines. Do not demand a deployed monitoring dashboard.
 
 ### Cross-cutting - submission, APM and repository hygiene
 
 - Map every required deliverable to actual files and evidence. README must describe architecture, setup, execution, trade-offs, limitations, incomplete tasks and future improvements.
-- Verify `.apm/agents/`, `.apm/skills/`, `.apm/instructions/`, `.apm/prompts/` and `apm.yml` use consistent names, front matter and references. Skill names match directories; no unrelated Telegram, MCP bot, Suno, payment or media instructions remain.
-- APM is development-time guidance, never a runtime dependency. Record actual prompts/workflows and validation honestly in `docs/ai-usage.md`; distinguish proposed prompts from executed prompts.
-- Preserve ecosystem filenames (`README.md`, `Dockerfile`, `Jenkinsfile`, `SKILL.md`, `.apm`). Use clear Python module names and check imports/paths/docs after moves.
+- Verify `.apm/` files and `apm.yml` use consistent names, front matter and references; no unrelated Telegram, MCP bot, Suno, payment or media instructions remain.
+- APM is development-time guidance, never a runtime dependency. Record actual prompts/workflows and validation honestly in the README AI disclosure; distinguish proposed prompts from executed prompts.
+- Preserve ecosystem filenames (`README.md`, `Dockerfile`, `Jenkinsfile`, `.apm`). Use clear Python module names and check imports/paths/docs after moves.
 - Ignore generated caches, virtual environments, local artifacts, secrets and Terraform state. Keep sanitized, intentional example evidence separate from transient run output; do not ignore required submission artifacts accidentally.
 
 ## Review and validation workflow
@@ -121,7 +120,7 @@ For a focused review, inspect the diff first and trace its callers, tests, confi
 6. When permitted and dependencies are available, run full live validation in a fresh `ARTIFACT_DIR` with `OFFLINE=false`; verify both API tests and the actual Chrome screenshot. Build and run Docker locally with an isolated writable mount and unique image/container names; test cleanup and gate failure. Review Jenkins syntax and post behavior. Never trigger, re-run or cancel Jenkins jobs or GitHub Actions workflows; CI is run only by people. Reading existing CI results is allowed.
 7. For Terraform, run `terraform -chdir=infra fmt -check`, `terraform -chdir=infra init -backend=false`, and `terraform -chdir=infra validate` if tooling and provider access exist. Initialization may download providers; obtain approval for network-dependent work when needed. Never apply or destroy.
 8. For APM, inspect YAML/front matter and references; if installed, check `apm --help` and supported subcommands before using compile/audit/install. Installation may fetch dependencies or modify generated files; use an isolated copy and authorization where required. Distinguish static checks from actual APM execution.
-9. Record exact commands, observed outcomes, environment and remaining blockers. For authorized fixes, update `docs/validation.md` and relevant documentation with actual results; read-only reviews return the proposed updates instead. Review the final diff and ensure no unrelated changes.
+9. Record exact commands, observed outcomes, environment and remaining blockers. For authorized fixes, update the README validation section and relevant documentation with actual results; read-only reviews return the proposed updates instead. Review the final diff and ensure no unrelated changes.
 
 ## Severity and report format
 

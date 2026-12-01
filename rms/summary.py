@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-from .gate import count, evaluate, read_cases
+from .gate import count, evaluate, executed, read_cases
 
 
 def build_summary(out, *, mode, app_exit, pytest_exit, gate_exit, report_status,
@@ -16,21 +16,20 @@ def build_summary(out, *, mode, app_exit, pytest_exit, gate_exit, report_status,
         cases = []
         error = str(exc)
     counts = count(cases)
-    selected = len(cases)
-    executed = selected - counts['skipped']
-    metadata = {}
+    ran = executed(counts)
     try:
         metadata = json.loads((out / 'pytest-metadata.json').read_text())
     except (OSError, ValueError):
-        pass
+        metadata = None
     if not isinstance(metadata, dict):
         metadata = {}
     gate_reasons = evaluate(counts, pytest_exit=pytest_exit, min_tests=min_tests,
                             max_failures=max_failures)
     # An absent or malformed result is never a successful run; the gate is
     # re-evaluated here so a summary cannot report success the gate rejected.
-    passed = (error is None and not gate_reasons and gate_exit == 0
-              and app_exit in (None, 0) and (mode == 'offline' or app_exit == 0))
+    # Full mode requires the application to have run and succeeded.
+    app_ok = app_exit == 0 if mode == 'full' else app_exit in (None, 0)
+    passed = error is None and not gate_reasons and gate_exit == 0 and app_ok
     if not passed or report_status == 'FAILED' or (mode == 'full' and report_status == 'DISABLED'):
         status = 'FAILED'
     elif mode == 'offline' or report_status != 'GENERATED' or counts['failure']:
@@ -42,9 +41,9 @@ def build_summary(out, *, mode, app_exit, pytest_exit, gate_exit, report_status,
             'quality_gate_exit': gate_exit, 'allure_status': report_status,
             'min_tests': min_tests, 'max_failures': max_failures,
             'junit_error': error, 'gate_reasons': gate_reasons if error is None else [],
-            'selected_results': selected, 'executed': executed,
+            'selected_results': len(cases), 'executed': ran,
             'deselected': metadata.get('deselected'), 'counts': counts,
-            'pass_rate_pct': round(100 * counts['passed'] / executed, 2) if executed else None,
+            'pass_rate_pct': round(100 * counts['passed'] / ran, 2) if ran else None,
             'cases': cases}
 
 
