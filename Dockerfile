@@ -12,7 +12,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl unzip ca-c
  && for binary in chrome chromedriver; do curl -fsSL --retry 3 "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/${platform}/${binary}-${platform}.zip" -o /tmp/browser.zip && unzip -q /tmp/browser.zip -d /opt && rm /tmp/browser.zip; done \
  && ln -s "/opt/chrome-${platform}/chrome" /usr/local/bin/chrome && ln -s "/opt/chromedriver-${platform}/chromedriver" /usr/local/bin/chromedriver
 COPY --from=allure_cli /usr/local/bin/node /usr/local/bin/node
-COPY --from=allure_cli /usr/local/lib/node_modules /usr/local/lib/node_modules
+# Copy only the Allure CLI and its dependencies: the runtime never needs npm or
+# corepack, and leaving them out removes their bundled packages (and CVEs).
+COPY --from=allure_cli /usr/local/lib/node_modules/allure /usr/local/lib/node_modules/allure
 RUN ln -s /usr/local/lib/node_modules/allure/$(node -p 'const b=require("/usr/local/lib/node_modules/allure/package.json").bin; typeof b === "string" ? b : b.allure') /usr/local/bin/allure && allure --version
 WORKDIR /app
 COPY requirements.txt .
