@@ -201,6 +201,25 @@ jobs:
           path: artifacts/
           if-no-files-found: warn
           retention-days: 14
+      - name: Upload Allure report
+        id: allure
+        if: always() && hashFiles('artifacts/allure-report/index.html') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rms-allure-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/allure-report/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Link Allure report in summary
+        if: always()
+        env:
+          ALLURE_URL: ${{ steps.allure.outputs.artifact-url }}
+        run: |
+          if [ -n "$ALLURE_URL" ]; then
+            printf '\n**Allure report:** [download](%s) (unzip and open `index.html`)\n' "$ALLURE_URL" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '\n**Allure report:** not generated for this run\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Clean run-specific Docker resources
         if: always()
         run: |
