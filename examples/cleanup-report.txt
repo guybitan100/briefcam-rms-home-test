@@ -1,0 +1,15 @@
+$ python -m rms.cleanup infra/resources.example.json --now 2026-11-30T12:00:00Z
+EXPIRED    rms-expired NO_CHANGE (expired at 2026-11-29T10:00:00+00:00)
+ACTIVE     rms-active NO_CHANGE (expires at 2026-12-01T10:00:00+00:00)
+PROTECTED  production NO_CHANGE (not tagged as test resource)
+INVALID    bad-metadata NO_CHANGE (missing ownership tag(s): owner, pipeline_run_id)
+SUMMARY mode=dry-run total=4 expired=1 active=1 protected=1 invalid=1
+exit code: 3
+
+$ python -m rms.cleanup infra/resources.example.json --now 2026-11-30T12:00:00Z --apply
+EXPIRED    rms-expired SIMULATED_DELETE (expired at 2026-11-29T10:00:00+00:00)
+ACTIVE     rms-active NO_CHANGE (expires at 2026-12-01T10:00:00+00:00)
+PROTECTED  production NO_CHANGE (not tagged as test resource)
+INVALID    bad-metadata NO_CHANGE (missing ownership tag(s): owner, pipeline_run_id)
+SUMMARY mode=apply (simulated) total=4 expired=1 active=1 protected=1 invalid=1
+exit code: 3

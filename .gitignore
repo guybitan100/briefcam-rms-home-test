@@ -11,3 +11,7 @@ apm_modules/
 !.env.example
 node_modules/
 .DS_Store
+
+# Raw Allure results and local example runs
+allure-results/
+examples/full-run/

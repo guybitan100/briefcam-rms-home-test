@@ -62,7 +62,7 @@ def render_markdown(data):
             ('Errors', c['error']), ('Skipped', c['skipped']), ('Deselected', data['deselected']),
             ('Pass rate (executed)', f"{data['pass_rate_pct']}%" if data['pass_rate_pct'] is not None else None),
             ('Gate minimum / max failures', f"{data['min_tests']} / {data['max_failures']}")]
-    lines = ['# BriefCam RMS | Workflow Summary', '', '| Metric | Result |', '|---|---|']
+    lines = ['# Milestone RMS | Workflow Summary', '', '| Metric | Result |', '|---|---|']
     lines += [f'| {cell(k)} | {cell(v)} |' for k, v in rows]
     if data['mode'] == 'offline':
         lines += ['', '**Offline only:** public API, browser and application workflow were not validated live.']

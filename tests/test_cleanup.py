@@ -6,7 +6,7 @@ from rms.cleanup import classify, main, parse_ttl
 NOW = datetime(2026, 11, 30, tzinfo=timezone.utc)
 
 
-def item(created='2026-11-29T00:00:00Z', ttl='24', purpose='briefcam-rms-test'):
+def item(created='2026-11-29T00:00:00Z', ttl='24', purpose='milestone-rms-test'):
     return {'name': 'test', 'tags': {'creation_time': created, 'ttl_hours': ttl, 'purpose': purpose, 'owner': 'team', 'pipeline_run_id': '42'}}
 
 
@@ -38,7 +38,7 @@ def test_parse_ttl_rejects_non_integers(value):
     (item(purpose='production'), 'protected'),
     ({'name': 'untagged'}, 'protected'),
     ({'name': 'other', 'tags': {'env': 'prod'}}, 'protected'),
-    ({'name': 'x', 'tags': 'purpose=briefcam-rms-test'}, 'invalid'),
+    ({'name': 'x', 'tags': 'purpose=milestone-rms-test'}, 'invalid'),
     ('not-an-object', 'invalid'),
     (dict(item(), tags=dict(item()['tags'], owner=' ')), 'invalid'),
     (item(created='2026-12-01T00:00:00Z'), 'invalid'),

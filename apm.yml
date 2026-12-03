@@ -1,4 +1,4 @@
-name: briefcam-rms-assignment
+name: milestone-rms-assignment
 version: 0.1.0
-description: Code-review agent for the BriefCam RMS take-home assignment (development-time only)
+description: Code-review agent for the Milestone RMS take-home assignment (development-time only)
 includes: auto

@@ -63,3 +63,21 @@ variable "max_failures" {
     error_message = "Allowed failures must be a non-negative integer."
   }
 }
+variable "registry_server" {
+  type    = string
+  default = "ghcr.io"
+}
+variable "registry_username" {
+  type        = string
+  description = "Registry user for a private image; null for a public image."
+  default     = null
+}
+variable "registry_password" {
+  type      = string
+  sensitive = true
+  default   = null
+  validation {
+    condition     = var.registry_password == null || try(length(var.registry_password) > 0, false)
+    error_message = "Registry password must be non-empty when supplied."
+  }
+}

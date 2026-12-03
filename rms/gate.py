@@ -17,8 +17,10 @@ def read_cases(path):
     for case in root.iter('testcase'):
         status = next((name for name in ('error', 'failure', 'skipped')
                        if case.find(name) is not None), 'passed')
+        detail = case.find(status) if status != 'passed' else None
         cases.append({'name': f"{case.get('classname', '')}::{case.get('name', '')}",
-                      'status': status, 'seconds': case.get('time', '0')})
+                      'status': status, 'seconds': case.get('time', '0'),
+                      'message': (detail.get('message') or '') if detail is not None else ''})
     return cases
 
 

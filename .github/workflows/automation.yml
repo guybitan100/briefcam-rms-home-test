@@ -1,4 +1,7 @@
 name: RMS automation
+# Commit -> checks -> image (GHCR, SBOM, vulnerability scan) -> run by digest
+#        -> optional Azure run (OIDC, Terraform per-run state, ACI, collect, destroy).
+# Third-party actions are pinned to commit SHAs; Dependabot proposes updates.
 on:
   push:
     branches: [main, master]
@@ -17,86 +20,182 @@ on:
         description: Reproducible selection seed
         type: string
         default: '42'
+      azure:
+        description: Also run in a temporary Azure environment (needs AZURE_* variables)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: rms-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  TRIVY_VERSION: v0.77.0
 jobs:
   checks:
-    # Fast feedback before the slow image build: offline tests and IaC validation.
+    # Fast feedback before the slow image build: lint, dependency audit,
+    # offline tests and gate, IaC validation, offline IaC tests and IaC scan.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
           cache: pip
+      - name: Install locked dependencies and tools
+        run: |
+          pip install --require-hashes -r requirements.txt
+          pip install ruff==0.17.6 pip-audit==2.10.1
+      - name: Lint
+        run: ruff check rms tests
+      - name: Dependency vulnerability audit
+        run: pip-audit -r requirements.txt --require-hashes --disable-pip
       - name: Offline tests and quality gate
         env:
           OFFLINE: 'true'
           ALLURE_ENABLED: 'false'
           ARTIFACT_DIR: artifacts/offline
         run: |
-          pip install -r requirements.txt
           sh -n run.sh
           ./run.sh
       - name: Upload offline evidence on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: rms-offline-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/offline/
           if-no-files-found: warn
           retention-days: 14
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_wrapper: false
-      - name: Terraform format and validate
+      - name: Terraform format, validate and offline tests
         run: |
-          terraform -chdir=infra fmt -check -diff
+          terraform -chdir=infra fmt -check -recursive -diff
           terraform -chdir=infra init -backend=false -input=false
           terraform -chdir=infra validate
-  automation:
+          terraform -chdir=infra test
+      - name: IaC and Dockerfile misconfiguration scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+  image:
+    # One image per commit, pushed to GHCR and addressed by digest from here on,
+    # so the local run, the Azure run and the scan all use the same bytes.
     needs: checks
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/milestone-rms" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push revision-tagged image
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          provenance: mode=max
+          sbom: true
+      - name: Image reference
+        id: ref
+        run: echo "ref=$IMAGE@${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+      - name: SBOM (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: ${{ steps.ref.outputs.ref }}
+          format: cyclonedx
+          output: sbom.cdx.json
+      - name: Vulnerability scan (fails on fixable CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: ${{ steps.ref.outputs.ref }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true
+      - name: Upload SBOM
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rms-sbom-${{ github.run_id }}-${{ github.run_attempt }}
+          path: sbom.cdx.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Log out
+        if: always()
+        run: docker logout ghcr.io || true
+
+  automation:
+    needs: image
+    runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
     env:
+      IMAGE_REF: ${{ needs.image.outputs.ref }}
       OFFLINE: ${{ inputs.offline && 'true' || 'false' }}
       MAX_FAILURES: ${{ inputs.max_failures || '0' }}
       RANDOM_SEED: ${{ inputs.random_seed || '42' }}
       SOURCE_REVISION: ${{ github.sha }}
       PIPELINE_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - uses: actions/checkout@v4
       - name: Prepare artifact directory
-        # Source was validated by the `checks` job; the container runs as UID 10001.
+        # The container runs as UID 10001.
         run: mkdir -p artifacts && chmod 777 artifacts
-      - name: Build revision-tagged image
-        id: build
-        run: docker build --label "org.opencontainers.image.revision=$SOURCE_REVISION" -t "briefcam-rms:$PIPELINE_RUN_ID" .
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull the scanned image by digest
+        id: pull
+        run: docker pull "$IMAGE_REF"
       - name: Run automation and quality gate
         id: execute
         run: |
           docker run --rm --name "rms-$PIPELINE_RUN_ID" --shm-size=1g \
             -e OFFLINE -e MAX_FAILURES -e RANDOM_SEED -e SOURCE_REVISION -e PIPELINE_RUN_ID \
-            -v "$PWD/artifacts:/artifacts" "briefcam-rms:$PIPELINE_RUN_ID"
+            -v "$PWD/artifacts:/artifacts" "$IMAGE_REF"
       - name: Workflow summary
         if: always()
         env:
-          BUILD_STATUS: ${{ steps.build.outcome }}
+          PULL_STATUS: ${{ steps.pull.outcome }}
           RUN_STATUS: ${{ steps.execute.outcome }}
         run: |
           mkdir -p artifacts
           if [ ! -f artifacts/workflow-summary.md ]; then
-            printf '# BriefCam RMS | Workflow Summary\n\nExecution evidence unavailable. Build: %s; run: %s.\n' "$BUILD_STATUS" "$RUN_STATUS" > artifacts/workflow-summary.md
+            printf '# Milestone RMS | Workflow Summary\n\nExecution evidence unavailable. Pull: %s; run: %s.\n' "$PULL_STATUS" "$RUN_STATUS" > artifacts/workflow-summary.md
           fi
           cat artifacts/workflow-summary.md >> "$GITHUB_STEP_SUMMARY"
-          printf '\n**Docker build:** %s · **Execution step:** %s\n' "$BUILD_STATUS" "$RUN_STATUS" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n**Image:** `%s` · **Execution step:** %s\n' "$IMAGE_REF" "$RUN_STATUS" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload reports and logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: rms-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/
@@ -106,4 +205,104 @@ jobs:
         if: always()
         run: |
           docker rm -f "rms-$PIPELINE_RUN_ID" 2>/dev/null || true
-          docker image rm "briefcam-rms:$PIPELINE_RUN_ID" 2>/dev/null || true
+          docker image rm "$IMAGE_REF" 2>/dev/null || true
+          docker logout ghcr.io || true
+
+  azure:
+    # Same image, run in a temporary Azure environment. Disabled unless the
+    # repository variable AZURE_DEPLOY is 'true' (or dispatched with azure=true)
+    # and the OIDC/state variables are configured; see README "Azure end to end".
+    needs: [image, automation]
+    if: >-
+      github.event_name != 'pull_request' &&
+      vars.AZURE_DEPLOY == 'true' &&
+      (github.event_name == 'push' || inputs.azure)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: azure-test # protection rules / approvals live here
+    permissions:
+      contents: read
+      packages: read # GITHUB_TOKEN lets ACI pull the private image for this job only
+      id-token: write # OIDC federation to Azure: no client secret exists
+    env:
+      ARM_USE_OIDC: 'true'
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_IN_AUTOMATION: 'true'
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_image: ${{ needs.image.outputs.ref }}
+      TF_VAR_owner: ${{ github.actor }}
+      TF_VAR_pipeline_run_id: ${{ github.run_id }}-${{ github.run_attempt }}
+      TF_VAR_source_revision: ${{ github.sha }}
+      TF_VAR_random_seed: ${{ inputs.random_seed || '42' }}
+      TF_VAR_max_failures: ${{ inputs.max_failures || '0' }}
+      TF_VAR_ttl_hours: '6'
+      TF_VAR_registry_username: ${{ github.actor }}
+      TF_VAR_registry_password: ${{ secrets.GITHUB_TOKEN }}
+      ENV_NAME: rms-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_wrapper: false
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Terraform init (one state key per run, blob-lease locking)
+        id: init
+        run: |
+          echo "TF_VAR_environment_name=$ENV_NAME" >> "$GITHUB_ENV"
+          echo "TF_VAR_creation_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+          terraform -chdir=infra init -input=false \
+            -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}" \
+            -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}" \
+            -backend-config="container_name=${{ vars.TFSTATE_CONTAINER }}" \
+            -backend-config="key=rms/$ENV_NAME.tfstate" \
+            -backend-config="use_oidc=true" -backend-config="use_azuread_auth=true"
+      - name: Terraform apply
+        id: apply
+        run: terraform -chdir=infra apply -input=false -auto-approve
+      - name: Wait for the container to finish
+        id: wait
+        run: |
+          rg="rg-$ENV_NAME"
+          for _ in $(seq 1 120); do
+            state=$(az container show -g "$rg" -n "$ENV_NAME" --query 'containers[0].instanceView.currentState.state' -o tsv)
+            [ "$state" = Terminated ] && break
+            sleep 15
+          done
+          code=$(az container show -g "$rg" -n "$ENV_NAME" --query 'containers[0].instanceView.currentState.exitCode' -o tsv)
+          echo "state=$state exit_code=$code"
+          echo "exit_code=${code:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Collect evidence from Azure Files
+        if: always() && steps.apply.outcome == 'success'
+        run: |
+          mkdir -p artifacts/azure
+          az container logs -g "rg-$ENV_NAME" -n "$ENV_NAME" > artifacts/azure/container.log 2>&1 || true
+          account=$(terraform -chdir=infra output -raw storage_account)
+          key=$(az storage account keys list -g "rg-$ENV_NAME" -n "$account" --query '[0].value' -o tsv)
+          echo "::add-mask::$key"
+          az storage file download-batch --account-name "$account" --account-key "$key" \
+            --source "$(terraform -chdir=infra output -raw artifact_share)" --destination artifacts/azure
+          if [ -f artifacts/azure/workflow-summary.md ]; then
+            { echo '## Azure run'; cat artifacts/azure/workflow-summary.md; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload Azure evidence
+        if: always() && steps.apply.outcome != 'skipped'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rms-azure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/azure/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Terraform destroy (always, including failure and cancellation)
+        if: always() && steps.init.outcome == 'success'
+        run: terraform -chdir=infra destroy -input=false -auto-approve
+      - name: Azure quality gate
+        run: |
+          code='${{ steps.wait.outputs.exit_code }}'
+          echo "Container exit code: $code"
+          [ "$code" = 0 ]

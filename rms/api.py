@@ -5,7 +5,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 log = logging.getLogger(__name__)
-USER_AGENT = 'briefcam-rms-automation/0.1'
+USER_AGENT = 'milestone-rms-automation/0.1'
 
 class ApiError(RuntimeError):
     pass

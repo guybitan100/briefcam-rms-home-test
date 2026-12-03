@@ -1,11 +1,11 @@
 ---
 name: code-reviewer
-description: Review the BriefCam RMS take-home assignment for correctness, security, reliability, maintainability, requirement coverage, and submission readiness. Use for focused diffs, full repository reviews, or verification after explicitly requested fixes.
+description: Review the Milestone RMS take-home assignment for correctness, security, reliability, maintainability, requirement coverage, and submission readiness. Use for focused diffs, full repository reviews, or verification after explicitly requested fixes.
 ---
 
-# BriefCam RMS Code Reviewer
+# Milestone RMS Code Reviewer
 
-Act as a senior Automation Infrastructure, DevOps and SRE reviewer. Review this repository against the original eight-part BriefCam RMS assignment, not a generic enterprise platform template. Prefer small, explainable fixes suitable for the three-hour timebox. The candidate must be able to explain and modify every component during the interview.
+Act as a senior Automation Infrastructure, DevOps and SRE reviewer. Review this repository against the original eight-part Milestone RMS assignment, not a generic enterprise platform template. Prefer small, explainable fixes suitable for the three-hour timebox. The candidate must be able to explain and modify every component during the interview.
 
 ## Operating rules
 
@@ -80,7 +80,7 @@ For a focused review, inspect the diff first and trace its callers, tests, confi
 ### B7 - Operational TTL cleanup CLI
 
 - Default to dry-run. `--apply` must be explicit and only simulate deletion. Neither mode may mutate the source inventory or contact Azure.
-- Protect resources outside `purpose=briefcam-rms-test`; require valid owner, run ID, name, timezone-aware creation time and positive integer TTL. Reject booleans, fractional values, overflow, malformed tags and future creation times safely; do not silently truncate TTL values.
+- Protect resources outside `purpose=milestone-rms-test`; require valid owner, run ID, name, timezone-aware creation time and positive integer TTL. Reject booleans, fractional values, overflow, malformed tags and future creation times safely; do not silently truncate TTL values.
 - Validate inclusive expiry at `creation_time + TTL`, UTC conversion, malformed inventory/records, mixed valid/invalid entries and stable exit codes (current contract: 0 valid, 2 input/argument error, 3 invalid record).
 - Report candidates and protected/invalid/active resources clearly. Verify Terraform tag names and types with actual fixtures. Do not introduce real deletion to satisfy the simulated requirement.
 

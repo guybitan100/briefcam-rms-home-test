@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sys
 
-PURPOSE = 'briefcam-rms-test'
+PURPOSE = 'milestone-rms-test'
 OWNERSHIP_TAGS = ('owner', 'pipeline_run_id')
 
 

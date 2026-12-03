@@ -16,8 +16,8 @@ for name in junit.xml pytest-metadata.json workflow-summary.json allure-results 
 done
 export ARTIFACT_DIR="$OUT" RMS_RUN_METADATA="$OUT/pytest-metadata.json"
 mode=full
-minimum=79
-if [ "${OFFLINE:-false}" = true ]; then mode=offline; minimum=75; fi
+minimum=86
+if [ "${OFFLINE:-false}" = true ]; then mode=offline; minimum=82; fi
 minimum=${MIN_TESTS:-$minimum}
 maximum=${MAX_FAILURES:-0}
 for value in "$minimum" "$maximum"; do
