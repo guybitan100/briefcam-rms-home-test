@@ -1,8 +1,0 @@
-subscription_id  = "00000000-0000-0000-0000-000000000000"
-environment_name = "rms-run-101"
-image            = "ghcr.io/example/milestone-rms@sha256:0000000000000000000000000000000000000000000000000000000000000000"
-owner            = "rms"
-creation_time    = "2026-11-30T12:00:00Z"
-ttl_hours        = 6
-pipeline_run_id  = "101"
-source_revision  = "0000000000000000000000000000000000000000"

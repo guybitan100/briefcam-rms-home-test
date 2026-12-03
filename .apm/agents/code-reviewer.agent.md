@@ -24,8 +24,8 @@ Read the original assignment if available (do not copy confidential material int
 - `rms/api.py`, `rms/models.py`, `rms/main.py`, `rms/image_page.py`, `rms/gate.py`, `rms/summary.py`, `rms/cleanup.py`.
 - `tests/*.py`, `pytest.ini`.
 - `Dockerfile`, `run.sh`, `Jenkinsfile`, `.github/workflows/automation.yml`, `allurerc.mjs`, `requirements.txt`, `.dockerignore`, `.gitignore`.
-- `infra/main.tf`, `infra/variables.tf`, `infra/example.tfvars.example`, `infra/resources.example.json`.
-- `docs/RMS_Architecture.pdf` and CI run artifacts for evidence.
+- `infra/main.tf`, `infra/variables.tf`, `infra/tests/plan.tftest.hcl`, `infra/resources.example.json`.
+- `docs/TROUBLESHOOTING.md` (B8) and CI run artifacts for evidence.
 
 For a focused review, inspect the diff first and trace its callers, tests, configuration and documentation. For full review, cover all eight requirements. If paths have changed, discover actual equivalents rather than assuming a file is missing. ZIP distributions may lack `.git`; use the available tree and state this limitation.
 

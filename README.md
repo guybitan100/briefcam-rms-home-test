@@ -123,7 +123,7 @@ There are no stored cloud secrets: Azure trusts the workflow through **OIDC fede
 | Dependencies hash-locked (`requirements.in` → `requirements.txt`), installed with `--require-hashes` | `Dockerfile`, CI |
 | Known-vulnerability audit of dependencies (`pip-audit`); it found and drove the upgrade of `requests` and `pytest` | `checks` job |
 | Base images pinned by digest; actions pinned by commit SHA; Dependabot keeps all four ecosystems current | `Dockerfile`, workflows, `.github/dependabot.yml` |
-| Image CVE scan (fails on fixable CRITICAL), CycloneDX SBOM, provenance attestation | `image` job, Jenkins scan stage |
+| Image CVE scan (fails on fixable CRITICAL), CycloneDX SBOM, provenance attestation. Its first CI run caught CVE-2026-137199 (`cross-spawn` bundled with npm); the runtime image now carries only the Allure CLI, not npm or corepack | `image` job, Jenkins scan stage, `Dockerfile` |
 | IaC and Dockerfile misconfiguration scan; one accepted risk documented inline (AZU-0012) | `checks` job, `infra/main.tf` |
 | No long-lived cloud credentials: OIDC to Azure, `GITHUB_TOKEN` for GHCR, Jenkins credential store for Jenkins | `azure` job, `Jenkinsfile` |
 | Least-privilege job permissions; `azure-test` environment for approvals | workflows |
@@ -173,7 +173,7 @@ terraform -chdir=infra init -backend=false && terraform -chdir=infra validate &&
 ## Evidence status
 | Verified | Not yet executed |
 |---|---|
-| Locally (Python 3.12, macOS): offline suite 82/82 and full suite **86/86 with live API, Chrome and Allure 3 → PASSED**; `ruff`; `pip-audit` clean after upgrades; `terraform fmt`/`validate`/`test` **6/6** (and a deliberately broken tag contract fails the test); Trivy config scan clean (one documented exception). Previous workflow versions ran green on GitHub. | The new `image`/`automation` jobs and `reliability.yml` until the next push; the `azure` job (needs an Azure subscription and the variables above); Jenkins; the Docker build was not run locally (no Docker on the development machine) and is verified by CI. |
+| **GitHub Actions:** `checks`, `image` and `automation` green on `main` ([run 47114606296](https://github.com/guybitan100/briefcam-rms-home-test/actions/runs/47114606296)): lint, dependency audit, offline suite, Terraform validate/test, IaC scan, Docker build, push to GHCR, SBOM, image scan, full containerised run by digest with results published as `rms-results-*`. The image scan gate was proven on a real finding (the previous run failed on a CRITICAL CVE until the fix). **Locally** (Python 3.12, macOS): full suite **86/86 with live API, Chrome and Allure 3 → PASSED**; `terraform test` **6/6** (and a deliberately broken tag contract fails the test). | The `azure` job (needs an Azure subscription and the variables above); `reliability.yml` (manual workflow, not yet dispatched); Jenkins. |
 
 ## Known limitations and future improvements
 - **Limitations:**
@@ -193,7 +193,6 @@ terraform -chdir=infra init -backend=false && terraform -chdir=infra validate &&
 - **Tools:**
   - ChatGPT: initial implementation.
   - Claude Code: improvement, optimisation, review and hardening passes.
-  - Gemini Notebook: an earlier slide deck (`docs/RMS_Architecture.pdf`, which describes an earlier snapshot; the code and this README are authoritative).
 - **Requests** (translated where originally in Hebrew):
   - "I received a home assignment. Study it, explain what needs to be done. I want to build it with .apm, a skill and code."
   - "Add Allure report version 3 and a workflow summary with status and test results."
@@ -201,10 +200,12 @@ terraform -chdir=infra init -backend=false && terraform -chdir=infra validate &&
   - "Go over the repo and optimize it, remove dead code and duplicate code, check against the attached requirements."
   - "Build a high-level README based on the PDFs under docs."
   - "Close the gaps against the assignment: end-to-end cloud and CI/CD integration, security and maintainability, and the B8 troubleshooting answer, without an Azure account."
+  - "The image job failed" (fixed by removing npm from the runtime image after the scan flagged it).
 - **Agent configuration:** `.apm/agents/code-reviewer.agent.md` and `apm.yml`, used at development time only. Agents may read CI results but never trigger, re-run or cancel Jenkins or GitHub Actions. The APM CLI was not executed.
 - **Validation:**
   - Every change passes the offline suite and gate locally; the last pass also ran the full live/Chrome/Allure suite, `terraform test`, Trivy and `pip-audit` locally.
-  - Tools are checked against deliberate failures (a broken tag contract, known-vulnerable dependencies).
+  - Tools are checked against real and deliberate failures (a broken tag contract, known-vulnerable dependencies, a CRITICAL image CVE).
+  - CI results are read after each push; fixes are made locally and pushed by the candidate.
   - Review findings are checked against the code before being fixed.
   - The candidate reviews every change and must be able to explain and modify it in the interview.
 
