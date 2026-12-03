@@ -3,7 +3,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.0"
+      version = "~> 5.15"
     }
   }
   # Partial backend: the pipeline supplies the storage account and a per-run
