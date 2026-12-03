@@ -61,7 +61,7 @@ jobs:
           ./run.sh
       - name: Upload offline evidence on failure
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rms-offline-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/offline/
@@ -139,7 +139,7 @@ jobs:
           skip-setup-trivy: true
       - name: Upload SBOM
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rms-sbom-${{ github.run_id }}-${{ github.run_attempt }}
           path: sbom.cdx.json
@@ -195,7 +195,7 @@ jobs:
           printf '\n**Image:** `%s` · **Execution step:** %s\n' "$IMAGE_REF" "$RUN_STATUS" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload reports and logs
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rms-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/
@@ -204,7 +204,7 @@ jobs:
       - name: Upload Allure report
         id: allure
         if: always() && hashFiles('artifacts/allure-report/index.html') != ''
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rms-allure-report-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/allure-report/
@@ -311,7 +311,7 @@ jobs:
           fi
       - name: Upload Azure evidence
         if: always() && steps.apply.outcome != 'skipped'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rms-azure-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/azure/
